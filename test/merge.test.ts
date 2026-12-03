@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { forgeRequestSchema } from '@archon/forge/operations';
 import type { Fetch } from '../src/api';
 import { FakeForgejo } from './fake-forgejo';
 import { call, losingAnswer } from './helpers';
@@ -210,14 +211,9 @@ describe('pr.merge', () => {
     });
   });
 
-  test('a merge without a head condition is refused before reading', async () => {
-    const response = await call(fake, mergeRequest({ conditions: {} }));
-    expect(response).toMatchObject({
-      ok: false,
-      error: { kind: 'invalid_request' },
-      mutation: { outcome: 'refused' },
-    });
-    expect(fake.requests).toEqual([]);
+  test('a merge without a head condition is not a valid request', () => {
+    const request = { operationId: 'op-no-head', ...mergeRequest({ conditions: {} }) };
+    expect(forgeRequestSchema.safeParse(request).success).toBe(false);
   });
 
   test('a base or tree condition is refused as unsupported', async () => {

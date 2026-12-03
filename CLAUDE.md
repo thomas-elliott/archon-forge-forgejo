@@ -12,7 +12,7 @@ and commit messages. Private material lives in `local/` and `CLAUDE.local.md`, w
 
 ## Tooling
 
-- Bun is pinned in `mise.toml` to the version Archon v0.14.0 builds with.
-- `local/archon` is a checkout of Archon `v0.14.0` (commit `8def159`), the source of the protocol
+- Bun is pinned in `mise.toml` to the version Archon v0.18.0 builds with.
+- `local/archon` is a checkout of Archon `v0.18.0` (commit `92f03ef`), the source of the protocol
   schemas and the reference GitHub plugin. Recreate it with:
-  `git clone --depth 1 --branch v0.14.0 https://github.com/coleam00/Archon.git local/archon`
+  `git clone --depth 1 --branch v0.18.0 https://github.com/coleam00/Archon.git local/archon`

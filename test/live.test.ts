@@ -265,7 +265,7 @@ describe.skipIf(!live)('live Forgejo', () => {
     const mergeState = value(await call({ op: 'pr.merge-state', ref: prRef() }));
     expect(mergeState).toMatchObject({
       head_revision: head,
-      default_branch: state.base,
+      base_branch: state.base,
       behind: 0,
     });
     expect(['clean', 'unknown']).toContain(mergeState.mergeable as string);

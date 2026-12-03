@@ -47,6 +47,7 @@ describe('executable', () => {
         'pr.edit-body',
         'pr.ready',
         'pr.draft',
+        'pr.close',
         'pr.merge',
         'workitem.comments',
         'workitem.edit-body',

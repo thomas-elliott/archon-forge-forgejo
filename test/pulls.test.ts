@@ -175,6 +175,55 @@ describe('pr.edit-body', () => {
   });
 });
 
+describe('pr.close', () => {
+  test('closes an open pull request without deleting its branch', async () => {
+    fake.addPull({ head: 'feature', headSha: HEAD_SHA });
+    const response = await call(fake, { op: 'pr.close', ref: ref() });
+    expect(response).toMatchObject({
+      ok: true,
+      result: { value: { changed: true, pr: { state: 'closed' } } },
+    });
+    expect(fake.issues[0].state).toBe('closed');
+    expect(fake.branches.get('feature')).toBe(HEAD_SHA);
+  });
+
+  test('a closed pull request writes nothing', async () => {
+    fake.addPull({ head: 'feature' }, { state: 'closed', closedAt: '2026-11-18T12:00:00+13:00' });
+    const response = await call(fake, { op: 'pr.close', ref: ref() });
+    expect(response).toMatchObject({ ok: true, result: { value: { changed: false } } });
+    expect(fake.writes).toEqual([]);
+  });
+
+  test('a merged pull request is refused before writing', async () => {
+    fake.addPull(
+      { head: 'feature', merged: true },
+      { state: 'closed', closedAt: '2026-11-18T12:00:00+13:00' }
+    );
+    const response = await call(fake, { op: 'pr.close', ref: ref() });
+    expect(response).toMatchObject({
+      ok: false,
+      error: { kind: 'conflict' },
+      mutation: { outcome: 'refused' },
+    });
+    expect(fake.writes).toEqual([]);
+  });
+
+  test('a close whose read-back is still open is verification_failed', async () => {
+    fake.addPull({ head: 'feature' });
+    // Someone reopens it between the plugin's write and its read-back.
+    const racing: Fetch = async (url, init) => {
+      const response = await fetch(url, init);
+      if (init?.method === 'PATCH') fake.issues[0].state = 'open';
+      return response;
+    };
+    const response = await call(fake, { op: 'pr.close', ref: ref() }, racing);
+    expect(response).toMatchObject({
+      ok: false,
+      mutation: { outcome: 'verification_failed', leaveBehind: expect.any(String) },
+    });
+  });
+});
+
 describe('pr.draft and pr.ready', () => {
   test('switch a pull request to draft and back', async () => {
     fake.addPull({ head: 'feature' }, { title: 'Add the feature' });

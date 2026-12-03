@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2 # the version in mise.toml
+          bun-version: 1.4.5 # the version in mise.toml
       # The protocol schemas are imported from Archon's source; see README "Develop".
-      - run: git clone --depth 1 --branch v0.14.0 https://github.com/coleam00/Archon.git local/archon
+      - run: git clone --depth 1 --branch v0.18.0 https://github.com/coleam00/Archon.git local/archon
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run build

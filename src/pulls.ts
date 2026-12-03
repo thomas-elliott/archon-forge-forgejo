@@ -312,3 +312,43 @@ export async function setDraftState(
         { pr }
       );
 }
+
+/**
+ * `pr.close` closes a pull request without merging it. It deletes no branch and writes no
+ * comment; a caller that wants to say why comments separately.
+ */
+export async function closePull(
+  req: Extract<ForgeMutationRequest, { op: 'pr.close' }>,
+  api: ForgejoApi,
+  submit: Submit
+): Promise<ForgeResponse> {
+  const before = prRecord(req.ref.repo, await readPull(api, req.ref));
+  if (before.state === 'merged')
+    return refused(
+      req,
+      { kind: 'conflict', message: 'A merged pull request cannot be closed' },
+      before
+    );
+  if (before.state === 'closed') return applied(req, { changed: false, pr: before });
+  submit('submitted');
+  await request(
+    api,
+    repoUrl(api, req.ref.repo, `/pulls/${String(req.ref.number)}`),
+    pullSchema,
+    { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) },
+    () => submit('acknowledged')
+  );
+  // prRecord reads a merged pull request as merged, so a merge that raced the close
+  // cannot pass as closed.
+  const pr = prRecord(req.ref.repo, await readPull(api, req.ref));
+  return pr.state === 'closed'
+    ? applied(req, { changed: true, pr })
+    : unverified(
+        req,
+        'Pull request close read-back did not match',
+        'the pull request may be closed',
+        {
+          pr,
+        }
+      );
+}

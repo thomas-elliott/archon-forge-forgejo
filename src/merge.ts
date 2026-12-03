@@ -25,12 +25,8 @@ export async function mergePull(
   api: ForgejoApi,
   submit: Submit
 ): Promise<ForgeResponse> {
+  // The protocol requires `head`, so a request without it never parses.
   const head = req.conditions.head;
-  if (!head)
-    return refused(req, {
-      kind: 'invalid_request',
-      message: 'A merge requires the approved head condition',
-    });
   // Archon refuses these before calling, since the metadata declares only `head`.
   if (Object.keys(req.conditions).some(key => key !== 'head'))
     return refused(req, {

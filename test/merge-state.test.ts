@@ -26,15 +26,15 @@ beforeEach(() => {
 
 const mergeState = () => call(fake, { op: 'pr.merge-state', ref: { repo: fake.repo, number: 1 } });
 
-test('counts the default branch commits the head lacks, and reads a mergeable pull request as clean', async () => {
+test('counts the base branch commits the head lacks, and reads a mergeable pull request as clean', async () => {
   fake.addPull({ head: 'feature', headSha: HEAD });
   expect(await mergeState()).toMatchObject({
     ok: true,
     result: {
       value: {
         head_revision: HEAD,
-        default_branch: 'main',
-        default_revision: MAIN_2,
+        base_branch: 'main',
+        base_revision: MAIN_2,
         behind: 2,
         mergeable: 'clean',
         merge_commit: null,
@@ -52,7 +52,7 @@ test('reads a pull request Forgejo does not call mergeable as unknown, never as 
   });
 });
 
-test('a head that contains the default branch is not behind', async () => {
+test('a head that contains the base branch is not behind', async () => {
   fake.commits.set(HEAD, { parents: [MAIN_2] });
   fake.addPull({ head: 'feature', headSha: HEAD });
   expect(await mergeState()).toMatchObject({ ok: true, result: { value: { behind: 0 } } });
@@ -63,5 +63,15 @@ test('a merged pull request names the commit it landed as', async () => {
   expect(await mergeState()).toMatchObject({
     ok: true,
     result: { value: { merge_commit: MAIN_2 } },
+  });
+});
+
+test('measures against the pull request base branch, not the default branch', async () => {
+  // release: ROOT - FORK_POINT; the head is on it already, while main has moved on.
+  fake.branches.set('release', FORK_POINT);
+  fake.addPull({ head: 'feature', headSha: HEAD, base: 'release' });
+  expect(await mergeState()).toMatchObject({
+    ok: true,
+    result: { value: { base_branch: 'release', base_revision: FORK_POINT, behind: 0 } },
   });
 });

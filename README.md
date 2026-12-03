@@ -4,7 +4,7 @@ A forge plugin that lets [Archon](https://github.com/coleam00/Archon) read and w
 comments and pull requests on a [Forgejo](https://forgejo.org) instance, merge pull requests, read
 its commit statuses, and re-run failed [Woodpecker](https://woodpecker-ci.org) pipelines.
 
-Status: in development. Built for Archon v0.14.0 (forge protocol 1) and Forgejo's `/api/v1`. It has
+Status: in development. Built for Archon v0.18.0 (forge protocol 1) and Forgejo's `/api/v1`. It has
 been tested against a single instance, Forgejo 17.0.2 (Gitea 1.22 API). Other Forgejo versions and
 Gitea are untested; older ones may lack API fields it relies on, such as a pull request's `draft`.
 
@@ -13,7 +13,7 @@ Gitea are untested; older ones may lack API fields it relies on, such as a pull 
 `resolve`, `workitem.list`, `workitem.view`, `workitem.label.add`, `workitem.label.remove`,
 `workitem.comment.upsert`, `workitem.comments`, `workitem.create`, `workitem.edit-body`,
 `workitem.close`, `repo.labels.list`, `repo.label.ensure`, `comment.upsert`, `pr.view`, `pr.create`,
-`pr.edit-body`, `pr.ready`, `pr.draft`, `pr.merge`, `pr.merge-state`, `pr.files`, `pr.threads`,
+`pr.edit-body`, `pr.ready`, `pr.draft`, `pr.close`, `pr.merge`, `pr.merge-state`, `pr.files`, `pr.threads`,
 `pr.thread.reply`, `repo.file`, `checks.state`, `checks.commit` and `checks.rerun`.
 
 It does not serve `pr.thread.resolve`, because Forgejo's API cannot resolve a review conversation.
@@ -51,7 +51,9 @@ Forgejo differs from GitHub in ways a caller can see:
 - A merge result's `landed.tree` is always `null`. Forgejo's commit API returns the commit's own
   id in place of its tree's, so the plugin does not report it. `landed.parents` is `null` when the
   merge commit cannot be read.
-- `pr.merge-state` reports `mergeable` as `clean` or `unknown`, never `conflict`. Forgejo reports a
+- `pr.close` closes a pull request without merging it, and leaves its branch.
+- `pr.merge-state` measures how far the head is behind the pull request's base branch, read at
+  that branch's current head. It reports `mergeable` as `clean` or `unknown`, never `conflict`. Forgejo reports a
   pull request as not mergeable both when it conflicts and while Forgejo is still checking it.
 - `pr.files` takes each file's patch from the pull request's diff, because Forgejo's file list has
   none. A file whose path git quotes, such as one with non-ASCII characters, has no patch.
@@ -101,7 +103,7 @@ branch protection rule's merge allowlist and required approvals.
 The plugin calls `https://<host>/api/v1`. When it is run directly rather than by Archon,
 `FORGEJO_URL` may name a different origin for that host, such as `http://forgejo.example.com:3000`.
 It must be a bare `http(s)://host[:port]`, and it is used only when its host and port match the
-repository's. Archon v0.14.0 does not pass `FORGEJO_URL` to plugins, so under Archon every call
+repository's. Archon (through v0.18.0) does not pass `FORGEJO_URL` to plugins, so under Archon every call
 uses HTTPS.
 
 `checks.rerun` also needs Woodpecker's address and a Woodpecker token. Archon passes a plugin no
@@ -118,7 +120,7 @@ permission to restart pipelines in the repository.
 
 ## When Archon is upgraded
 
-Each release is built against one version of Archon's forge protocol, from Archon v0.14.0. Archon
+Each release is built against one version of Archon's forge protocol, from Archon v0.18.0. Archon
 runs `archon-forge-forgejo metadata` to learn which protocol and operations a plugin supports, and
 does not use a plugin whose protocol it does not speak. After upgrading Archon, check that it still
 lists the plugin's operations:
@@ -134,10 +136,10 @@ and in `.github/workflows/release.yml`, then fix whatever the type check and tes
 ## Develop
 
 The protocol schemas and Archon's conformance kit are imported from a checkout of Archon
-`v0.14.0` in `local/archon`, which git ignores. Create it before building or testing:
+`v0.18.0` in `local/archon`, which git ignores. Create it before building or testing:
 
 ```sh
-git clone --depth 1 --branch v0.14.0 https://github.com/coleam00/Archon.git local/archon
+git clone --depth 1 --branch v0.18.0 https://github.com/coleam00/Archon.git local/archon
 bun install
 bun run check      # format and lint, typecheck, tests
 bun run build      # dist/<platform>/archon-forge-forgejo for each of the four platforms

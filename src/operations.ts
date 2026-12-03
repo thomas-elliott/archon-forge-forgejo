@@ -18,7 +18,7 @@ import { addLabel, ensureLabel, listRepoLabels, removeLabel } from './labels';
 import { mergePull } from './merge';
 import { pullMergeState } from './merge-state';
 import { refused, runMutation, type Submit } from './outcome';
-import { createPull, editPullBody, setDraftState, viewPull } from './pulls';
+import { closePull, createPull, editPullBody, setDraftState, viewPull } from './pulls';
 import { parseRemote } from './remote';
 import { rerunChecks } from './rerun';
 import { listThreads, replyOnThread } from './threads';
@@ -63,6 +63,7 @@ const writes: { [Op in MutationOp]?: MutationHandler<Op> } = {
   'pr.edit-body': editPullBody,
   'pr.ready': setDraftState,
   'pr.draft': setDraftState,
+  'pr.close': closePull,
   'pr.merge': mergePull,
   'checks.rerun': rerunChecks,
   'pr.thread.reply': replyOnThread,
